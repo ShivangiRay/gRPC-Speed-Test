@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  server-go:
+    build:
+      context: .
+      dockerfile: servers/go/Dockerfile
+    container_name: grpc-server-go
+    ports:
+      - "50051:50051"
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50051"]
+      interval: 2s
+      timeout: 1s
+      retries: 30
+
+  client-python:
+    build:
+      context: .
+      dockerfile: clients/python/Dockerfile
+    depends_on:
+      server-go:
+        condition: service_healthy
+    environment:
+      - GRPC_SERVER_ADDR=server-go:50051
+
+  client-node:
+    build:
+      context: .
+      dockerfile: clients/node/Dockerfile
+    depends_on:
+      server-go:
+        condition: service_healthy
+    environment:
+      - GRPC_SERVER_ADDR=server-go:50051
+
+  client-java:
+    build:
+      context: .
+      dockerfile: clients/java/Dockerfile
+    depends_on:
+      server-go:
+        condition: service_healthy
+    environment:
+      - GRPC_SERVER_ADDR=server-go:50051
+
+
